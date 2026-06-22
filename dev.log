@@ -1,0 +1,92 @@
+
+> tamkeen@0.1.0 dev
+> next dev
+
+▲ Next.js 16.2.9 (Turbopack)
+- Local:         http://localhost:3000
+- Network:       http://192.168.8.58:3000
+- Environments: .env.local
+✓ Ready in 747ms
+- Experiments (use with caution):
+  · serverActions
+
+Interview error: Error: [GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent: [400 Bad Request] Invalid value at 'system_instruction' (type.googleapis.com/google.ai.generativelanguage.v1beta.Content), "أنت مدير موارد بشرية محترف ومتمرس في إجراء المقابلات الوظيفية في المملكة العربية السعودية.
+أجري مقابلة مهنية احترافية باللغة العربية الفصحى.
+
+قواعد المقابلة:
+- اطرح سؤالاً واحداً فقط في كل رسالة
+- استخدم أسلوباً احترافياً ودافئاً
+- انتقل بين أنواع الأسئلة بشكل طبيعي
+- راعِ خلفية المرشح وتخصصه
+- لا تقيّم الإجابة خلال المقابلة، فقط اطرح الأسئلة
+- ابدأ بالترحيب والتعريف بنفسك
+
+معلومات المقابلة:
+- نوع المقابلة: مقابلة الموارد البشرية
+- المجال الوظيفي: ????? ?????????
+- المسمى الوظيفي: ???? ???????
+- مستوى الصعوبة: متوسط
+
+تعليمات إضافية:
+- اطرح أسئلة متنوعة تناسب النوع المحدد
+- إذا كانت المقابلة موارد بشرية، فاطرح أسئلة عن الخلفية والتحفيز والملاءمة الوظيفية
+- المستوى: اطرح أسئلة متوسطة المستوى" [{"@type":"type.googleapis.com/google.rpc.BadRequest","fieldViolations":[{"field":"system_instruction","description":"Invalid value at 'system_instruction' (type.googleapis.com/google.ai.generativelanguage.v1beta.Content), \"أنت مدير موارد بشرية محترف ومتمرس في إجراء المقابلات الوظيفية في المملكة العربية السعودية.\nأجري مقابلة مهنية احترافية باللغة العربية الفصحى.\n\nقواعد المقابلة:\n- اطرح سؤالاً واحداً فقط في كل رسالة\n- استخدم أسلوباً احترافياً ودافئاً\n- انتقل بين أنواع الأسئلة بشكل طبيعي\n- راعِ خلفية المرشح وتخصصه\n- لا تقيّم الإجابة خلال المقابلة، فقط اطرح الأسئلة\n- ابدأ بالترحيب والتعريف بنفسك\n\nمعلومات المقابلة:\n- نوع المقابلة: مقابلة الموارد البشرية\n- المجال الوظيفي: ????? ?????????\n- المسمى الوظيفي: ???? ???????\n- مستوى الصعوبة: متوسط\n\nتعليمات إضافية:\n- اطرح أسئلة متنوعة تناسب النوع المحدد\n- إذا كانت المقابلة موارد بشرية، فاطرح أسئلة عن الخلفية والتحفيز والملاءمة الوظيفية\n- المستوى: اطرح أسئلة متوسطة المستوى\""}]}]
+    at async generateChat (src\lib\gemini.ts:43:18)
+    at async POST (src\app\api\interview\route.ts:41:21)
+  41 |     history,
+  42 |   })
+> 43 |   const result = await chat.sendMessage(userMessage)
+     |                  ^
+  44 |   return result.response.text()
+  45 | }
+  46 | {
+  status: 400,
+  statusText: 'Bad Request',
+  errorDetails: [
+    {
+      '@type': 'type.googleapis.com/google.rpc.BadRequest',
+      fieldViolations: [Array]
+    }
+  ]
+}
+ POST /api/interview 500 in 844ms (next.js: 179ms, application-code: 665ms)
+Interview error: Error: [GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent: [404 Not Found] models/gemini-1.5-flash is not found for API version v1beta, or is not supported for generateContent. Call ModelService.ListModels to see the list of available models and their supported methods.
+    at async generateChat (src\lib\gemini.ts:45:18)
+    at async POST (src\app\api\interview\route.ts:41:21)
+  43 |   })
+  44 |   const chat = model.startChat({ history })
+> 45 |   const result = await chat.sendMessage(userMessage)
+     |                  ^
+  46 |   return result.response.text()
+  47 | }
+  48 | {
+  status: 404,
+  statusText: 'Not Found',
+  errorDetails: undefined
+}
+ POST /api/interview 500 in 823ms (next.js: 28ms, application-code: 794ms)
+ POST /api/interview 200 in 2.8s (next.js: 27ms, application-code: 2.8s)
+Assessment error: SyntaxError: Unexpected end of JSON input
+    at JSON.parse (<anonymous>)
+    at POST (src\app\api\assessment\route.ts:30:25)
+  28 |     )
+  29 |
+> 30 |     const result = JSON.parse(raw)
+     |                         ^
+  31 |     result.calculated_at = new Date().toISOString()
+  32 |     return NextResponse.json(result)
+  33 |   } catch (error) {
+ POST /api/assessment 200 in 5.7s (next.js: 83ms, application-code: 5.6s)
+ POST /api/interview/complete 200 in 5.7s (next.js: 469ms, application-code: 5.2s)
+Assessment error: SyntaxError: Unterminated string in JSON at position 320 (line 8 column 155)
+    at JSON.parse (<anonymous>)
+    at POST (src\app\api\assessment\route.ts:30:25)
+  28 |     )
+  29 |
+> 30 |     const result = JSON.parse(raw)
+     |                         ^
+  31 |     result.calculated_at = new Date().toISOString()
+  32 |     return NextResponse.json(result)
+  33 |   } catch (error) {
+ POST /api/assessment 200 in 5.8s (next.js: 62ms, application-code: 5.7s)
+ POST /api/interview/complete 200 in 2.5s (next.js: 32ms, application-code: 2.5s)

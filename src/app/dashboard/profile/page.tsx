@@ -2,23 +2,21 @@
 
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
-import { JOB_FIELDS, CITIES_SA } from '@/lib/utils'
 import type { User } from '@/types'
+
+const jobFields = [
+  'تقنية المعلومات', 'الهندسة', 'المالية والمحاسبة', 'الإدارة والأعمال',
+  'الموارد البشرية', 'التسويق والمبيعات', 'الطب والرعاية الصحية', 'التعليم',
+  'القانون', 'العلوم والبحث', 'الإعلام والاتصال', 'أخرى',
+]
+const experienceLevels = ['طالب/حديث تخرج', 'أقل من سنة', '١-٣ سنوات', '٣-٥ سنوات', '٥-١٠ سنوات', 'أكثر من ١٠ سنوات']
 
 export default function ProfilePage() {
   const [user, setUser] = useState<User | null>(null)
-  const [form, setForm] = useState({
-    full_name: '',
-    phone: '',
-    city: '',
-    job_field: '',
-    experience_years: '0',
-    education_level: '',
-    linkedin_url: '',
-  })
-  const [loading, setLoading] = useState(true)
+  const [form, setForm] = useState({ full_name: '', phone: '', job_field: '', experience_level: '', target_role: '', bio: '' })
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     async function load() {
@@ -30,12 +28,13 @@ export default function ProfilePage() {
         setForm({
           full_name: data.full_name || '',
           phone: data.phone || '',
-          city: data.city || '',
           job_field: data.job_field || '',
-          experience_years: data.experience_years?.toString() || '0',
-          education_level: data.education_level || '',
-          linkedin_url: data.linkedin_url || '',
+          experience_level: data.experience_level || '',
+          target_role: data.target_role || '',
+          bio: data.bio || '',
         })
+      } else {
+        setUser({ id: authUser.id, email: authUser.email } as User)
       }
       setLoading(false)
     }
@@ -47,112 +46,104 @@ export default function ProfilePage() {
     setSaving(true)
     const { data: { user: authUser } } = await supabase.auth.getUser()
     if (!authUser) return
-    await supabase.from('users').update({
-      ...form,
-      experience_years: parseInt(form.experience_years),
-    }).eq('id', authUser.id)
-    setSaving(false)
-    setSaved(true)
+    await supabase.from('users').upsert({ id: authUser.id, email: authUser.email ?? '', ...form, updated_at: new Date().toISOString() })
+    setSaving(false); setSaved(true)
     setTimeout(() => setSaved(false), 3000)
   }
 
-  if (loading) return <div className="flex items-center justify-center h-64"><div className="spinner"></div></div>
+  if (loading) {
+    return <div className="flex items-center justify-center h-64"><div className="spinner"></div></div>
+  }
+
+  const initials = form.full_name ? form.full_name.split(' ').map(n => n[0]).join('').slice(0, 2) : 'م'
 
   return (
-    <div className="max-w-2xl mx-auto fade-in">
-      <div className="mb-8">
-        <h1 className="text-3xl font-black text-gray-900 mb-2">إعدادات الحساب</h1>
-        <p className="text-gray-500">تحديث بياناتك الشخصية والمهنية</p>
+    <div className="max-w-3xl mx-auto space-y-6 fade-in">
+      <div>
+        <h1 className="text-2xl font-black text-gray-900">الملف الشخصي</h1>
+        <p className="text-gray-500 text-sm mt-1">أكمل ملفك لتحصل على توصيات مخصصة</p>
       </div>
 
-      {/* Avatar */}
-      <div className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm mb-6">
-        <div className="flex items-center gap-5">
-          <div className="w-20 h-20 gradient-bg rounded-2xl flex items-center justify-center text-white text-3xl font-black shadow-lg">
-            {form.full_name?.charAt(0) || 'م'}
-          </div>
-          <div>
-            <div className="font-black text-gray-900 text-xl">{form.full_name || 'المستخدم'}</div>
-            <div className="text-gray-400">{user?.email}</div>
-            <div className="text-sm text-blue-600 font-medium mt-1">{form.job_field || 'لم يتم تحديد المجال'}</div>
+      {/* Avatar card */}
+      <div className="brand-card p-6 flex items-center gap-5">
+        <div className="w-20 h-20 brand-gradient rounded-2xl flex items-center justify-center text-white text-2xl font-black shadow-lg flex-shrink-0">
+          {initials}
+        </div>
+        <div>
+          <div className="font-black text-gray-900 text-lg">{form.full_name || 'المستخدم'}</div>
+          <div className="text-gray-500 text-sm mt-0.5">{user?.email}</div>
+          <div className="flex gap-2 mt-2 flex-wrap">
+            {form.job_field && <span className="badge-purple">{form.job_field}</span>}
+            {form.experience_level && <span className="badge-gold">{form.experience_level}</span>}
           </div>
         </div>
       </div>
 
       {/* Form */}
-      <form onSubmit={handleSave} className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm space-y-5">
-        <h2 className="font-black text-gray-900 text-lg border-b border-gray-100 pb-3">البيانات الشخصية</h2>
+      <form onSubmit={handleSave} className="brand-card p-6 space-y-5">
+        <h2 className="font-black text-gray-900 border-b border-purple-50 pb-3">المعلومات الشخصية</h2>
 
-        <div className="grid sm:grid-cols-2 gap-5">
+        <div className="grid sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-bold text-gray-700 mb-2">الاسم الكامل</label>
-            <input type="text" value={form.full_name} onChange={(e) => setForm((p) => ({ ...p, full_name: e.target.value }))}
-              className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <label className="block text-sm font-bold text-gray-700 mb-1.5">الاسم الكامل</label>
+            <input type="text" value={form.full_name} onChange={e => setForm(f => ({...f, full_name: e.target.value}))}
+              placeholder="أدخل اسمك الكامل" className="brand-input w-full px-4 py-3 text-sm"/>
           </div>
           <div>
-            <label className="block text-sm font-bold text-gray-700 mb-2">رقم الجوال</label>
-            <input type="tel" value={form.phone} onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))}
-              dir="ltr" className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-right" />
+            <label className="block text-sm font-bold text-gray-700 mb-1.5">رقم الجوال</label>
+            <input type="tel" value={form.phone} onChange={e => setForm(f => ({...f, phone: e.target.value}))}
+              placeholder="05xxxxxxxx" className="brand-input w-full px-4 py-3 text-sm" dir="ltr"/>
           </div>
+        </div>
+
+        <div className="grid sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-bold text-gray-700 mb-2">المدينة</label>
-            <select value={form.city} onChange={(e) => setForm((p) => ({ ...p, city: e.target.value }))}
-              className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
-              <option value="">اختر مدينتك</option>
-              {CITIES_SA.map((c) => <option key={c}>{c}</option>)}
+            <label className="block text-sm font-bold text-gray-700 mb-1.5">المجال الوظيفي</label>
+            <select value={form.job_field} onChange={e => setForm(f => ({...f, job_field: e.target.value}))}
+              className="brand-input w-full px-4 py-3 text-sm bg-white">
+              <option value="">اختر المجال</option>
+              {jobFields.map(f => <option key={f} value={f}>{f}</option>)}
             </select>
           </div>
           <div>
-            <label className="block text-sm font-bold text-gray-700 mb-2">المستوى التعليمي</label>
-            <select value={form.education_level} onChange={(e) => setForm((p) => ({ ...p, education_level: e.target.value }))}
-              className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+            <label className="block text-sm font-bold text-gray-700 mb-1.5">مستوى الخبرة</label>
+            <select value={form.experience_level} onChange={e => setForm(f => ({...f, experience_level: e.target.value}))}
+              className="brand-input w-full px-4 py-3 text-sm bg-white">
               <option value="">اختر المستوى</option>
-              <option>دبلوم</option><option>بكالوريوس</option><option>ماجستير</option><option>دكتوراه</option>
+              {experienceLevels.map(l => <option key={l} value={l}>{l}</option>)}
             </select>
           </div>
         </div>
 
-        <h2 className="font-black text-gray-900 text-lg border-b border-gray-100 pb-3 pt-2">المعلومات المهنية</h2>
-
-        <div className="grid sm:grid-cols-2 gap-5">
-          <div>
-            <label className="block text-sm font-bold text-gray-700 mb-2">مجال العمل</label>
-            <select value={form.job_field} onChange={(e) => setForm((p) => ({ ...p, job_field: e.target.value }))}
-              className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
-              <option value="">اختر مجالك</option>
-              {JOB_FIELDS.map((f) => <option key={f}>{f}</option>)}
-            </select>
-          </div>
-          <div>
-            <label className="block text-sm font-bold text-gray-700 mb-2">سنوات الخبرة</label>
-            <select value={form.experience_years} onChange={(e) => setForm((p) => ({ ...p, experience_years: e.target.value }))}
-              className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
-              <option value="0">بدون خبرة</option>
-              <option value="1">أقل من سنة</option>
-              <option value="2">١–٢ سنة</option>
-              <option value="3">٣–٥ سنوات</option>
-              <option value="7">٦–١٠ سنوات</option>
-              <option value="11">+١٠ سنوات</option>
-            </select>
-          </div>
-          <div className="sm:col-span-2">
-            <label className="block text-sm font-bold text-gray-700 mb-2">رابط LinkedIn</label>
-            <input type="url" value={form.linkedin_url} onChange={(e) => setForm((p) => ({ ...p, linkedin_url: e.target.value }))}
-              placeholder="https://linkedin.com/in/..." dir="ltr"
-              className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-right" />
-          </div>
+        <div>
+          <label className="block text-sm font-bold text-gray-700 mb-1.5">المسمى الوظيفي المستهدف</label>
+          <input type="text" value={form.target_role} onChange={e => setForm(f => ({...f, target_role: e.target.value}))}
+            placeholder="مثال: مهندس برمجيات أول، مدير تسويق..." className="brand-input w-full px-4 py-3 text-sm"/>
         </div>
 
-        {saved && (
-          <div className="bg-green-50 border border-green-200 text-green-700 rounded-xl px-4 py-3 text-sm font-medium">
-            ✅ تم حفظ التغييرات بنجاح
-          </div>
-        )}
+        <div>
+          <label className="block text-sm font-bold text-gray-700 mb-1.5">نبذة شخصية</label>
+          <textarea value={form.bio} onChange={e => setForm(f => ({...f, bio: e.target.value}))}
+            placeholder="اكتب نبذة مختصرة عن نفسك وخبراتك..." rows={4}
+            className="brand-input w-full px-4 py-3 text-sm resize-none"/>
+        </div>
 
-        <button type="submit" disabled={saving}
-          className="w-full gradient-bg text-white font-bold py-4 rounded-xl shadow-md hover:shadow-lg transition-all disabled:opacity-60">
-          {saving ? '⏳ جاري الحفظ...' : '💾 حفظ التغييرات'}
-        </button>
+        <div className="flex items-center gap-3 pt-2">
+          <button type="submit" disabled={saving} className="btn-primary px-8 py-3 disabled:opacity-60">
+            {saving ? (
+              <span className="flex items-center gap-2">
+                <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+                جاري الحفظ...
+              </span>
+            ) : 'حفظ التغييرات'}
+          </button>
+          {saved && (
+            <span className="flex items-center gap-2 text-emerald-600 text-sm font-semibold fade-in">
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7"/></svg>
+              تم الحفظ بنجاح
+            </span>
+          )}
+        </div>
       </form>
     </div>
   )
